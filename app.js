@@ -61,10 +61,10 @@ const DEFAULT_SETTINGS = {
   theme: 'light',
 };
 
-function createSale({ id, perfumeId, date, decantSize, quantity, sellingPrice, bottleCost = 0, packagingCost = 0, shippingCost = 0, otherCosts = 0, customerRef = '', paymentStatus = 'Paid', notes = '' }, perfumes) {
+function createSale({ id, perfumeId, date, decantSize, quantity, sellingPrice, bottleCost = 0, packagingCost = 0, shippingCost = 0, otherCosts = 0, customerRef = '', paymentStatus = 'Paid', notes = '' }, perfumes, costPerMlFn = costPerMl) {
   const perfume = perfumes.find((item) => item.id === perfumeId);
   const mlUsed = round(num(decantSize) * num(quantity));
-  const perfumeCost = round(mlUsed * costPerMl(perfume));
+  const perfumeCost = round(mlUsed * costPerMlFn(perfume));
   const revenue = round(num(sellingPrice) * num(quantity));
   const totalCost = round(perfumeCost + num(bottleCost) + num(packagingCost) + num(shippingCost) + num(otherCosts));
   return {
@@ -104,23 +104,39 @@ function createSeedData() {
     { id: 'perfume-hawas', name: 'Hawas Ice', brand: 'Rasasi', bottleSize: 100, purchasePrice: 9850, purchaseDate: dateAt(31), baseRemainingMl: 100, supplierId: 'supplier-oud-house', notes: 'Premium fresh release. Keep as a 2ml/5ml upsell.', image: '', color: '#305f86', createdAt: Date.now() - 31 * DAY },
     { id: 'perfume-sheikh', name: 'Sheikh Al Shuyukh Luxe', brand: 'Lattafa', bottleSize: 100, purchasePrice: 2850, purchaseDate: dateAt(21), baseRemainingMl: 54, supplierId: 'supplier-scent-circle', notes: 'Low inventory. Add to the next supplier order.', image: '', color: '#837044', createdAt: Date.now() - 21 * DAY },
   ];
+  const purchases = [
+    { id: 'purchase-khamrah', perfumeId: 'perfume-khamrah', date: dateAt(92), supplierId: 'supplier-scent-circle', bottleSize: 100, purchasePrice: 3000, quantity: 1, initialRemainingMl: 100, notes: 'Winter collection staple.', createdAt: Date.now() - 92 * DAY },
+    { id: 'purchase-9pm-1', perfumeId: 'perfume-9pm', date: dateAt(86), supplierId: 'supplier-scent-circle', bottleSize: 100, purchasePrice: 4550, quantity: 1, initialRemainingMl: 100, notes: '', createdAt: Date.now() - 86 * DAY },
+    { id: 'purchase-9pm-2', perfumeId: 'perfume-9pm', date: dateAt(9), supplierId: 'supplier-scent-circle', bottleSize: 100, purchasePrice: 4700, quantity: 2, initialRemainingMl: 100, notes: 'Restocked 2 bottles ahead of wedding season.', createdAt: Date.now() - 9 * DAY },
+    { id: 'purchase-badee', perfumeId: 'perfume-badee', date: dateAt(67), supplierId: 'supplier-scent-circle', bottleSize: 100, purchasePrice: 3650, quantity: 1, initialRemainingMl: 86, notes: 'Started at 86ml after personal testing.', createdAt: Date.now() - 67 * DAY },
+    { id: 'purchase-kaaf', perfumeId: 'perfume-kaaf', date: dateAt(54), supplierId: 'supplier-fragrance-market', bottleSize: 100, purchasePrice: 5200, quantity: 1, initialRemainingMl: 100, notes: '', createdAt: Date.now() - 54 * DAY },
+    { id: 'purchase-hawas', perfumeId: 'perfume-hawas', date: dateAt(31), supplierId: 'supplier-oud-house', bottleSize: 100, purchasePrice: 9850, quantity: 1, initialRemainingMl: 100, notes: '', createdAt: Date.now() - 31 * DAY },
+    { id: 'purchase-sheikh', perfumeId: 'perfume-sheikh', date: dateAt(21), supplierId: 'supplier-scent-circle', bottleSize: 100, purchasePrice: 2850, quantity: 1, initialRemainingMl: 54, notes: 'Started at 54ml.', createdAt: Date.now() - 21 * DAY },
+  ];
+  const seedCostPerMl = (perfume) => {
+    const list = purchases.filter((p) => p.perfumeId === perfume.id);
+    const ml = list.reduce((s, p) => s + num(p.bottleSize) * num(p.quantity), 0);
+    const spent = list.reduce((s, p) => s + num(p.purchasePrice) * num(p.quantity), 0);
+    if (ml > 0) return spent / ml;
+    return num(perfume.bottleSize) > 0 ? num(perfume.purchasePrice) / num(perfume.bottleSize) : 0;
+  };
   const sales = [
-    createSale({ id: 'sale-01', perfumeId: 'perfume-khamrah', date: dateAt(2), decantSize: 5, quantity: 1, sellingPrice: 700, bottleCost: 95, packagingCost: 30, customerRef: 'ORD-4812 · Maha', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-02', perfumeId: 'perfume-9pm', date: dateAt(3), decantSize: 10, quantity: 1, sellingPrice: 1450, bottleCost: 135, packagingCost: 40, shippingCost: 180, customerRef: 'ORD-4806 · Ali', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-03', perfumeId: 'perfume-kaaf', date: dateAt(5), decantSize: 5, quantity: 2, sellingPrice: 760, bottleCost: 190, packagingCost: 45, customerRef: 'ORD-4794 · Hira', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-04', perfumeId: 'perfume-khamrah', date: dateAt(7), decantSize: 10, quantity: 1, sellingPrice: 1280, bottleCost: 135, packagingCost: 35, customerRef: 'ORD-4779 · Zain', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-05', perfumeId: 'perfume-badee', date: dateAt(9), decantSize: 5, quantity: 1, sellingPrice: 780, bottleCost: 95, packagingCost: 30, customerRef: 'ORD-4761 · Sana', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-06', perfumeId: 'perfume-hawas', date: dateAt(12), decantSize: 2, quantity: 2, sellingPrice: 680, bottleCost: 150, packagingCost: 30, customerRef: 'ORD-4740 · Talha', paymentStatus: 'Pending' }, perfumes),
-    createSale({ id: 'sale-07', perfumeId: 'perfume-sheikh', date: dateAt(14), decantSize: 10, quantity: 2, sellingPrice: 980, bottleCost: 270, packagingCost: 45, shippingCost: 150, customerRef: 'ORD-4723 · Amna', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-08', perfumeId: 'perfume-9pm', date: dateAt(17), decantSize: 5, quantity: 2, sellingPrice: 820, bottleCost: 190, packagingCost: 35, customerRef: 'ORD-4709 · Basit', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-09', perfumeId: 'perfume-khamrah', date: dateAt(20), decantSize: 5, quantity: 1, sellingPrice: 690, bottleCost: 95, packagingCost: 25, customerRef: 'ORD-4687 · Rida', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-10', perfumeId: 'perfume-kaaf', date: dateAt(24), decantSize: 10, quantity: 1, sellingPrice: 1380, bottleCost: 135, packagingCost: 40, customerRef: 'ORD-4662 · Laiba', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-11', perfumeId: 'perfume-badee', date: dateAt(29), decantSize: 10, quantity: 1, sellingPrice: 1410, bottleCost: 135, packagingCost: 40, shippingCost: 160, customerRef: 'ORD-4630 · Areeba', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-12', perfumeId: 'perfume-sheikh', date: dateAt(35), decantSize: 5, quantity: 1, sellingPrice: 610, bottleCost: 95, packagingCost: 25, customerRef: 'ORD-4581 · Umar', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-13', perfumeId: 'perfume-khamrah', date: dateAt(42), decantSize: 5, quantity: 1, sellingPrice: 680, bottleCost: 95, packagingCost: 25, customerRef: 'ORD-4512 · Anas', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-14', perfumeId: 'perfume-9pm', date: dateAt(49), decantSize: 10, quantity: 1, sellingPrice: 1440, bottleCost: 135, packagingCost: 35, shippingCost: 180, customerRef: 'ORD-4452 · Ibrahim', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-15', perfumeId: 'perfume-kaaf', date: dateAt(58), decantSize: 5, quantity: 1, sellingPrice: 760, bottleCost: 95, packagingCost: 35, customerRef: 'ORD-4387 · Amina', paymentStatus: 'Paid' }, perfumes),
-    createSale({ id: 'sale-16', perfumeId: 'perfume-khamrah', date: dateAt(73), decantSize: 10, quantity: 1, sellingPrice: 1260, bottleCost: 135, packagingCost: 35, customerRef: 'ORD-4260 · Sofia', paymentStatus: 'Paid' }, perfumes),
+    createSale({ id: 'sale-01', perfumeId: 'perfume-khamrah', date: dateAt(2), decantSize: 5, quantity: 1, sellingPrice: 700, bottleCost: 95, packagingCost: 30, customerRef: 'ORD-4812 · Maha', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-02', perfumeId: 'perfume-9pm', date: dateAt(3), decantSize: 10, quantity: 1, sellingPrice: 1450, bottleCost: 135, packagingCost: 40, shippingCost: 180, customerRef: 'ORD-4806 · Ali', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-03', perfumeId: 'perfume-kaaf', date: dateAt(5), decantSize: 5, quantity: 2, sellingPrice: 760, bottleCost: 190, packagingCost: 45, customerRef: 'ORD-4794 · Hira', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-04', perfumeId: 'perfume-khamrah', date: dateAt(7), decantSize: 10, quantity: 1, sellingPrice: 1280, bottleCost: 135, packagingCost: 35, customerRef: 'ORD-4779 · Zain', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-05', perfumeId: 'perfume-badee', date: dateAt(9), decantSize: 5, quantity: 1, sellingPrice: 780, bottleCost: 95, packagingCost: 30, customerRef: 'ORD-4761 · Sana', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-06', perfumeId: 'perfume-hawas', date: dateAt(12), decantSize: 2, quantity: 2, sellingPrice: 680, bottleCost: 150, packagingCost: 30, customerRef: 'ORD-4740 · Talha', paymentStatus: 'Pending' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-07', perfumeId: 'perfume-sheikh', date: dateAt(14), decantSize: 10, quantity: 2, sellingPrice: 980, bottleCost: 270, packagingCost: 45, shippingCost: 150, customerRef: 'ORD-4723 · Amna', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-08', perfumeId: 'perfume-9pm', date: dateAt(17), decantSize: 5, quantity: 2, sellingPrice: 820, bottleCost: 190, packagingCost: 35, customerRef: 'ORD-4709 · Basit', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-09', perfumeId: 'perfume-khamrah', date: dateAt(20), decantSize: 5, quantity: 1, sellingPrice: 690, bottleCost: 95, packagingCost: 25, customerRef: 'ORD-4687 · Rida', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-10', perfumeId: 'perfume-kaaf', date: dateAt(24), decantSize: 10, quantity: 1, sellingPrice: 1380, bottleCost: 135, packagingCost: 40, customerRef: 'ORD-4662 · Laiba', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-11', perfumeId: 'perfume-badee', date: dateAt(29), decantSize: 10, quantity: 1, sellingPrice: 1410, bottleCost: 135, packagingCost: 40, shippingCost: 160, customerRef: 'ORD-4630 · Areeba', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-12', perfumeId: 'perfume-sheikh', date: dateAt(35), decantSize: 5, quantity: 1, sellingPrice: 610, bottleCost: 95, packagingCost: 25, customerRef: 'ORD-4581 · Umar', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-13', perfumeId: 'perfume-khamrah', date: dateAt(42), decantSize: 5, quantity: 1, sellingPrice: 680, bottleCost: 95, packagingCost: 25, customerRef: 'ORD-4512 · Anas', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-14', perfumeId: 'perfume-9pm', date: dateAt(49), decantSize: 10, quantity: 1, sellingPrice: 1440, bottleCost: 135, packagingCost: 35, shippingCost: 180, customerRef: 'ORD-4452 · Ibrahim', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-15', perfumeId: 'perfume-kaaf', date: dateAt(58), decantSize: 5, quantity: 1, sellingPrice: 760, bottleCost: 95, packagingCost: 35, customerRef: 'ORD-4387 · Amina', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
+    createSale({ id: 'sale-16', perfumeId: 'perfume-khamrah', date: dateAt(73), decantSize: 10, quantity: 1, sellingPrice: 1260, bottleCost: 135, packagingCost: 35, customerRef: 'ORD-4260 · Sofia', paymentStatus: 'Paid' }, perfumes, seedCostPerMl),
   ];
   const expenses = [
     { id: 'expense-01', name: 'Amber glass decant bottles', category: 'Decant bottles', amount: 2850, date: dateAt(4), supplierId: 'supplier-scent-circle', notes: '50 x 5ml bottles', createdAt: Date.now() - 4 * DAY },
@@ -130,7 +146,7 @@ function createSeedData() {
     { id: 'expense-05', name: 'Atomiser labels', category: 'Packaging', amount: 980, date: dateAt(61), supplierId: '', notes: 'Waterproof labels', createdAt: Date.now() - 61 * DAY },
   ];
   return {
-    version: APP_VERSION, isDemo: true, perfumes, suppliers, sales, expenses,
+    version: APP_VERSION, isDemo: true, perfumes, suppliers, sales, expenses, purchases,
     adjustments: [
       { id: 'adjustment-01', perfumeId: 'perfume-badee', date: dateAt(67), amount: -14, note: 'Opening stock reconciled after personal testing' },
       { id: 'adjustment-02', perfumeId: 'perfume-sheikh', date: dateAt(21), amount: -46, note: 'Opening stock reconciled with prior decants' },
@@ -141,14 +157,36 @@ function createSeedData() {
 
 function normalizeData(input) {
   const safe = input && typeof input === 'object' ? input : {};
+  const perfumes = Array.isArray(safe.perfumes) ? safe.perfumes : [];
+  const purchases = Array.isArray(safe.purchases) ? safe.purchases.map((p) => ({ ...p })) : [];
+  const perfumeIdsWithPurchases = new Set(purchases.map((p) => p.perfumeId));
+  perfumes.forEach((perfume) => {
+    if (!perfume || typeof perfume !== 'object') return;
+    if (perfume.adjustmentMl === undefined) perfume.adjustmentMl = 0;
+    if (!perfumeIdsWithPurchases.has(perfume.id)) {
+      purchases.push({
+        id: `purchase-${perfume.id}`,
+        perfumeId: perfume.id,
+        date: perfume.purchaseDate || '',
+        supplierId: perfume.supplierId || '',
+        bottleSize: num(perfume.bottleSize) || 0,
+        purchasePrice: num(perfume.purchasePrice) || 0,
+        quantity: 1,
+        initialRemainingMl: num(perfume.baseRemainingMl ?? perfume.bottleSize),
+        notes: 'Migrated from single-bottle record',
+        createdAt: num(perfume.createdAt) || Date.now(),
+      });
+    }
+  });
   return {
     version: APP_VERSION,
     isDemo: Boolean(safe.isDemo),
-    perfumes: Array.isArray(safe.perfumes) ? safe.perfumes : [],
+    perfumes,
     suppliers: Array.isArray(safe.suppliers) ? safe.suppliers : [],
     sales: Array.isArray(safe.sales) ? safe.sales : [],
     expenses: Array.isArray(safe.expenses) ? safe.expenses : [],
     adjustments: Array.isArray(safe.adjustments) ? safe.adjustments : [],
+    purchases,
     settings: { ...DEFAULT_SETTINGS, ...(safe.settings || {}) },
   };
 }
@@ -170,7 +208,7 @@ let ui = {
   dashboardRange: '30d', dashboardMetric: 'profit', analyticsRange: 'all',
   inventorySearch: '', inventoryStockFilter: 'all',
   salesSearch: '', salesPerfume: 'all', salesStatus: 'all', salesProfit: 'all', salesSort: 'date-desc', salesPage: 1,
-  supplierSearch: '', expenseSearch: '', expenseCategory: 'all',
+  supplierSearch: '', expenseSearch: '', expenseCategory: 'all', purchaseSearch: '',
 };
 
 function saveData() {
@@ -183,24 +221,49 @@ function resetUi() {
     dashboardRange: '30d', dashboardMetric: 'profit', analyticsRange: 'all',
     inventorySearch: '', inventoryStockFilter: 'all',
     salesSearch: '', salesPerfume: 'all', salesStatus: 'all', salesProfit: 'all', salesSort: 'date-desc', salesPage: 1,
-    supplierSearch: '', expenseSearch: '', expenseCategory: 'all',
+    supplierSearch: '', expenseSearch: '', expenseCategory: 'all', purchaseSearch: '',
   };
 }
 
+/* Purchases & batches: a perfume's stock is the sum of its purchase batches.
+ * capacity  = total ml ever purchased across batches
+ * initial   = total ml available at receipt (after spills/testing)
+ * remaining = initial + manual adjustments - ml sold
+ * cost/ml   = total invested / capacity (weighted average) */
+function purchasesFor(perfumeId) { return (state.purchases || []).filter((p) => p.perfumeId === perfumeId); }
+function getPurchase(id) { return (state.purchases || []).find((p) => p.id === id); }
+function purchaseCapacityMl(purchase) { return round(num(purchase.bottleSize) * num(purchase.quantity)); }
+function purchaseInitialMl(purchase) { return round(num(purchase.initialRemainingMl ?? purchase.bottleSize) * num(purchase.quantity)); }
+function capacityMl(perfume) {
+  if (!perfume) return 0;
+  const purchases = purchasesFor(perfume.id);
+  return purchases.length ? round(purchases.reduce((s, p) => s + purchaseCapacityMl(p), 0)) : num(perfume.bottleSize);
+}
+function initialStockMl(perfume) {
+  if (!perfume) return 0;
+  const purchases = purchasesFor(perfume.id);
+  return purchases.length ? round(purchases.reduce((s, p) => s + purchaseInitialMl(p), 0)) : num(perfume.baseRemainingMl ?? perfume.bottleSize);
+}
+function totalStockSpent(perfumeId) { return round(purchasesFor(perfumeId).reduce((s, p) => s + num(p.purchasePrice) * num(p.quantity), 0)); }
+function purchaseCount(perfume) { return purchasesFor(perfume.id).reduce((s, p) => s + num(p.quantity), 0); }
 function costPerMl(perfume) {
-  if (!perfume || num(perfume.bottleSize) <= 0) return 0;
-  return num(perfume.purchasePrice) / num(perfume.bottleSize);
+  if (!perfume) return 0;
+  const ml = capacityMl(perfume);
+  if (ml <= 0) return 0;
+  return totalStockSpent(perfume.id) / ml;
 }
 function saleMl(sale) { return round(num(sale.decantSize) * num(sale.quantity)); }
 function salesForPerfume(perfumeId, excludeId = '') { return state.sales.filter((sale) => sale.perfumeId === perfumeId && sale.id !== excludeId); }
 function totalSoldMl(perfumeId, excludeId = '') { return round(salesForPerfume(perfumeId, excludeId).reduce((total, sale) => total + saleMl(sale), 0)); }
 function remainingMl(perfume, excludeSaleId = '') {
   if (!perfume) return 0;
-  return round(Math.max(0, num(perfume.baseRemainingMl) - totalSoldMl(perfume.id, excludeSaleId)));
+  const stock = initialStockMl(perfume) + num(perfume.adjustmentMl);
+  return round(Math.max(0, stock - totalSoldMl(perfume.id, excludeSaleId)));
 }
 function inventoryPercent(perfume, excludeSaleId = '') {
-  if (!perfume || !num(perfume.bottleSize)) return 0;
-  return clamp((remainingMl(perfume, excludeSaleId) / num(perfume.bottleSize)) * 100, 0, 100);
+  const cap = capacityMl(perfume);
+  if (!perfume || cap <= 0) return 0;
+  return clamp((remainingMl(perfume, excludeSaleId) / cap) * 100, 0, 100);
 }
 function stockStatus(perfume) {
   const percent = inventoryPercent(perfume);
@@ -257,10 +320,19 @@ function perfumeStats(perfumeId, range = 'all') {
 }
 function supplierStats(supplierId) {
   const supplier = getSupplier(supplierId);
-  const perfumes = state.perfumes.filter((perfume) => perfume.supplierId === supplierId);
-  const purchaseTotal = perfumes.reduce((sum, perfume) => sum + num(perfume.purchasePrice), 0);
+  const purchases = state.purchases.filter((p) => p.supplierId === supplierId);
+  const linkedPerfumes = state.perfumes.filter((perfume) => perfume.supplierId === supplierId);
+  const productIds = new Set([...purchases.map((p) => p.perfumeId), ...linkedPerfumes.map((p) => p.id)]);
+  const totalSpending = round(purchases.reduce((sum, p) => sum + num(p.purchasePrice) * num(p.quantity), 0));
   const averageRating = supplier ? round((num(supplier.reliability) + num(supplier.quality)) / 2, 1) : 0;
-  return { perfumes, totalOrders: perfumes.length, totalSpending: purchaseTotal, averageOrderValue: perfumes.length ? round(purchaseTotal / perfumes.length) : 0, productCount: perfumes.length, averageRating };
+  return {
+    perfumes: linkedPerfumes,
+    totalOrders: purchases.length,
+    totalSpending,
+    averageOrderValue: purchases.length ? round(totalSpending / purchases.length) : 0,
+    productCount: productIds.size,
+    averageRating,
+  };
 }
 function aggregateBestSellers(range = 'all') {
   return state.perfumes.map((perfume) => ({ perfume, ...perfumeStats(perfume.id, range) })).filter((item) => item.revenue || item.units);
@@ -367,6 +439,7 @@ function greeting() {
 const ROUTES = {
   dashboard: { title: `${greeting()}, welcome back`, subtitle: 'Here’s how your atelier is performing.', crumb: 'Dashboard' },
   inventory: { title: 'Perfume inventory', subtitle: 'Every millilitre, accounted for.', crumb: 'Inventory' },
+  purchases: { title: 'Purchases & restocks', subtitle: 'Every bottle you’ve bought, tracked.', crumb: 'Purchases' },
   sales: { title: 'Sales ledger', subtitle: 'A clear view of every decant you’ve sold.', crumb: 'Sales' },
   analytics: { title: 'Business intelligence', subtitle: 'Turn every pour into a more informed decision.', crumb: 'Analytics' },
   suppliers: { title: 'Supplier relationships', subtitle: 'The partners behind your best bottles.', crumb: 'Suppliers' },
@@ -492,7 +565,7 @@ function render() {
   $('#theme-toggle').innerHTML = icon(state.settings.theme === 'dark' ? 'sun' : 'moon');
   const page = $('#route-view');
   page.classList.remove('route-in');
-  const renderers = { dashboard: renderDashboard, inventory: renderInventory, perfumeDetail: renderPerfumeDetail, sales: renderSales, analytics: renderAnalytics, suppliers: renderSuppliers, expenses: renderExpenses, settings: renderSettings };
+  const renderers = { dashboard: renderDashboard, inventory: renderInventory, perfumeDetail: renderPerfumeDetail, purchases: renderPurchases, sales: renderSales, analytics: renderAnalytics, suppliers: renderSuppliers, expenses: renderExpenses, settings: renderSettings };
   page.innerHTML = (renderers[currentRoute] || renderDashboard)();
   requestAnimationFrame(() => page.classList.add('route-in'));
 }
@@ -574,7 +647,7 @@ function inventoryCard(perfume) {
         <div class="inventory-card-name"><span>${escapeHTML(perfume.brand)}</span><h3>${escapeHTML(perfume.name)}</h3></div>
         ${progressBar(perfume)}
       </button>
-      <div class="inventory-card-meta"><span>${formatMl(perfume.bottleSize)} bottle</span><span>${currency(costPerMl(perfume))}/ml</span></div>
+      <div class="inventory-card-meta"><span title="${purchaseCount(perfume)} bottle${purchaseCount(perfume) === 1 ? '' : 's'} · ${formatMl(capacityMl(perfume))} total">${formatMl(capacityMl(perfume))} · ${purchaseCount(perfume)} bottle${purchaseCount(perfume) === 1 ? '' : 's'}</span><span>${currency(costPerMl(perfume))}/ml</span></div>
       <div class="inventory-card-footer"><span title="${escapeHTML(supplier?.name || 'No supplier linked')}">${icon('users')} ${escapeHTML(supplier?.name || 'No supplier')}</span><button class="icon-button icon-button-small" data-action="open-stock-adjust" data-perfume-id="${perfume.id}" title="Adjust remaining amount">${icon('edit')}</button></div>
     </article>
   `;
@@ -609,10 +682,17 @@ function renderInventory() {
 }
 
 function inventoryHistory(perfume) {
-  const purchase = { date: perfume.purchaseDate, type: 'purchase', label: 'Purchased bottle', amount: num(perfume.baseRemainingMl), note: `${formatMl(perfume.bottleSize)} bottle added to inventory` };
+  const list = purchasesFor(perfume.id);
+  const purchases = list.map((p, index) => ({
+    date: p.date || perfume.purchaseDate,
+    type: 'purchase',
+    label: index === 0 ? 'Purchased bottle' : (num(p.quantity) > 1 ? `Restocked ${num(p.quantity)} bottles` : 'Restocked bottle'),
+    amount: purchaseInitialMl(p),
+    note: `${num(p.bottleSize)}ml × ${num(p.quantity)}${p.supplierId ? ' · ' + escapeHTML(getSupplier(p.supplierId)?.name || 'supplier') : ''}`,
+  }));
   const adjustments = state.adjustments.filter((item) => item.perfumeId === perfume.id).map((item) => ({ ...item, type: 'adjustment', label: 'Inventory adjusted' }));
   const sales = salesForPerfume(perfume.id).map((sale) => ({ ...sale, type: 'sale', label: 'Decant sale', amount: -saleMl(sale), note: `${sale.decantSize}ml × ${sale.quantity} · ${escapeHTML(sale.customerRef || 'No reference')}` }));
-  return [purchase, ...adjustments, ...sales].sort((a, b) => dateTimestamp(b.date) - dateTimestamp(a.date));
+  return [...purchases, ...adjustments, ...sales].sort((a, b) => dateTimestamp(b.date) - dateTimestamp(a.date));
 }
 
 function renderPerfumeDetail() {
@@ -627,16 +707,16 @@ function renderPerfumeDetail() {
   return `
     <section class="perfume-hero panel">
       <div class="perfume-hero-visual">${bottleVisual(perfume, true)}</div>
-      <div class="perfume-hero-copy"><p class="eyebrow">${escapeHTML(perfume.brand)}</p><h2>${escapeHTML(perfume.name)}</h2><p>${escapeHTML(perfume.notes || 'No bottle notes yet.')}</p><div class="perfume-tags"><span>${formatMl(perfume.bottleSize)} original bottle</span>${stockBadge(perfume)}${supplier ? '<button data-action="open-supplier-detail" data-supplier-id="' + supplier.id + '">' + icon('users') + escapeHTML(supplier.name) + '</button>' : '<span>No supplier linked</span>'}</div></div>
+      <div class="perfume-hero-copy"><p class="eyebrow">${escapeHTML(perfume.brand)}</p><h2>${escapeHTML(perfume.name)}</h2><p>${escapeHTML(perfume.notes || 'No bottle notes yet.')}</p><div class="perfume-tags"><span>${formatMl(capacityMl(perfume))} total · ${purchaseCount(perfume)} bottle${purchaseCount(perfume) === 1 ? '' : 's'}</span>${stockBadge(perfume)}${supplier ? '<button data-action="open-supplier-detail" data-supplier-id="' + supplier.id + '">' + icon('users') + escapeHTML(supplier.name) + '</button>' : '<span>No supplier linked</span>'}</div></div>
       <div class="perfume-hero-actions"><button class="button button-secondary" data-action="open-perfume-edit" data-perfume-id="${perfume.id}">${icon('edit')} Edit bottle</button><button class="button button-primary" data-action="open-sale-form" data-perfume-id="${perfume.id}">${icon('plus')} Add sale</button></div>
     </section>
 
     <section class="perfume-detail-grid">
       <article class="panel bottle-level-panel">
         <div class="panel-heading"><div><p class="eyebrow">Live inventory</p><h3>Bottle level</h3></div><button class="panel-link" data-action="open-stock-adjust" data-perfume-id="${perfume.id}">Adjust ${icon('edit')}</button></div>
-        <div class="big-level"><strong>${percentage(inventoryPercent(perfume), 1)}</strong><span>${formatMl(remainingMl(perfume))} of ${formatMl(perfume.bottleSize)}</span></div>
+        <div class="big-level"><strong>${percentage(inventoryPercent(perfume), 1)}</strong><span>${formatMl(remainingMl(perfume))} of ${formatMl(capacityMl(perfume))} capacity</span></div>
         ${progressBar(perfume)}
-        <div class="level-metrics"><div><span>Cost per ml</span><strong>${currency(costPerMl(perfume))}</strong></div><div><span>Original cost</span><strong>${currency(perfume.purchasePrice)}</strong></div><div><span>Remaining value</span><strong>${currency(remainingMl(perfume) * costPerMl(perfume))}</strong></div></div>
+        <div class="level-metrics"><div><span>Cost per ml (avg)</span><strong>${currency(costPerMl(perfume))}</strong></div><div><span>Stock invested</span><strong>${currency(totalStockSpent(perfume.id))}</strong></div><div><span>Remaining value</span><strong>${currency(remainingMl(perfume) * costPerMl(perfume))}</strong></div></div>
       </article>
       <article class="panel perfume-performance-panel">
         <div class="panel-heading"><div><p class="eyebrow">Sales performance</p><h3>What this scent has earned</h3></div></div>
@@ -650,17 +730,29 @@ function renderPerfumeDetail() {
         <div class="movement-list">${history.map((event, index) => {
           const isSale = event.type === 'sale';
           const isAdjustment = event.type === 'adjustment';
-          const movement = isSale ? -saleMl(event) : isAdjustment ? num(event.amount) : num(perfume.baseRemainingMl);
+          const movement = isSale ? -saleMl(event) : num(event.amount);
           return `<div class="movement-item"><div class="movement-rail">${icon(isSale ? 'receipt' : isAdjustment ? 'edit' : 'bottle')}${index < history.length - 1 ? '<i></i>' : ''}</div><div class="movement-copy"><strong>${event.label}</strong><span>${event.note || (isAdjustment ? 'Manual stock adjustment' : 'Added to inventory')}</span><small>${formatDate(event.date)}</small></div><em class="${movement < 0 ? 'movement-out' : 'movement-in'}">${movement > 0 ? '+' : ''}${formatMl(movement)}</em></div>`;
         }).join('')}</div>
       </article>
       <article class="panel supplier-detail-card">
-        <div class="panel-heading"><div><p class="eyebrow">Source</p><h3>Supplier relationship</h3></div></div>
+        <div class="panel-heading"><div><p class="eyebrow">Source</p><h3>Supplier relationship</h3></div><button class="panel-link" data-action="open-purchase-form" data-perfume-id="${perfume.id}">Add restock ${icon('plus')}</button></div>
         ${supplier ? (() => {
           const supplierData = supplierStats(supplier.id);
           return `<div class="supplier-profile-mini"><div class="supplier-avatar">${initials(supplier.name)}</div><div><strong>${escapeHTML(supplier.name)}</strong><span>${escapeHTML(supplier.platform || 'Independent')}</span></div><button class="icon-button" data-action="open-supplier-detail" data-supplier-id="${supplier.id}">${icon('arrow-right')}</button></div><div class="supplier-mini-stats"><div><span>Products</span><strong>${supplierData.productCount}</strong></div><div><span>Avg. rating</span><strong>★ ${supplierData.averageRating}</strong></div><div><span>Spent</span><strong>${currency(supplierData.totalSpending)}</strong></div></div><button class="panel-link" data-action="open-supplier-detail" data-supplier-id="${supplier.id}">View supplier profile ${icon('arrow-right')}</button>`;
         })() : '<div class="empty-inline">No supplier is linked to this bottle. Edit it to add one.</div>'}
       </article>
+    </section>
+
+    <section class="panel purchase-batches-panel">
+      <div class="panel-heading"><div><p class="eyebrow">Stock &amp; restocks</p><h3>Bottle batches</h3><p>Every purchase adds to this perfume's available inventory.</p></div><button class="button button-secondary button-small" data-action="open-purchase-form" data-perfume-id="${perfume.id}">${icon('plus')} Add restock</button></div>
+      ${(() => {
+        const batches = [...purchasesFor(perfume.id)].sort((a, b) => dateTimestamp(b.date) - dateTimestamp(a.date) || num(b.createdAt) - num(a.createdAt));
+        if (!batches.length) return emptyState({ iconName: 'box', title: 'No purchases recorded', copy: 'Record a purchase to add stock to this perfume.', action: 'open-purchase-form', actionLabel: 'Record a purchase' });
+        return `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Batch</th><th>Remaining at receipt</th><th>Unit cost</th><th>Total</th><th>Supplier</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${batches.map((batch) => {
+          const batchSupplier = getSupplier(batch.supplierId);
+          return `<tr class="click-row" data-action="open-purchase-edit" data-purchase-id="${batch.id}"><td>${formatDate(batch.date)}</td><td>${num(batch.bottleSize)} ml × ${num(batch.quantity)}</td><td>${formatMl(batch.initialRemainingMl ?? batch.bottleSize)} each</td><td>${currency(batch.purchasePrice)}</td><td>${currency(round(num(batch.purchasePrice) * num(batch.quantity)))}</td><td>${escapeHTML(batchSupplier?.name || '—')}</td><td><button class="row-menu-button" data-action="open-purchase-edit" data-purchase-id="${batch.id}" aria-label="Edit purchase">${icon('more')}</button></td></tr>`;
+        }).join('')}</tbody></table></div>`;
+      })()}
     </section>
 
     <section class="panel perfume-sales-history"><div class="panel-heading"><div><p class="eyebrow">Ledger</p><h3>Sales history</h3></div><button class="panel-link" data-action="open-sale-form" data-perfume-id="${perfume.id}">Record sale ${icon('arrow-right')}</button></div>${saleRows ? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Decant</th><th>Revenue</th><th>Profit</th><th>Status</th></tr></thead><tbody>' + saleRows + '</tbody></table></div>' : emptyState({ iconName: 'receipt', title: 'No decants sold yet', copy: 'Record a sale to see performance and bottle movement.', action: 'open-sale-form', actionLabel: 'Record a sale' })}</section>
@@ -826,7 +918,8 @@ function openPerfumeForm(perfumeId = '') {
   const p = perfume || { name: '', brand: '', bottleSize: '', purchasePrice: '', purchaseDate: todayISO(), baseRemainingMl: '', supplierId: '', notes: '', image: '' };
   const supplierOptions = state.suppliers.map((s) => [s.id, s.name]);
   const remaining = isEdit ? remainingMl(perfume) : '';
-  const pct = isEdit && num(p.bottleSize) > 0 ? round((remaining / num(p.bottleSize)) * 100, 1) : '';
+  const cap = isEdit ? capacityMl(perfume) : num(p.bottleSize);
+  const pct = isEdit && cap > 0 ? round((remaining / cap) * 100, 1) : '';
   openModal(`
     <div class="modal-head"><div><p class="eyebrow">${isEdit ? 'Edit bottle' : 'New bottle'}</p><h2>${isEdit ? 'Edit ' + escapeHTML(perfume.name) : 'Add a perfume bottle'}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icon('x')}</button></div>
     <form id="perfume-form" novalidate>
@@ -844,7 +937,7 @@ function openPerfumeForm(perfumeId = '') {
             <span class="sync-arrow">↔</span>
             <div class="form-field"><label for="perfume-remaining-pct">Percentage</label><input id="perfume-remaining-pct" type="number" min="0" max="100" step="0.5" value="${pct}" placeholder="e.g. 73" /></div>
           </div>
-          <span class="form-hint">The two stay in sync. Every sale automatically deducts from this amount.</span>
+          <span class="form-hint">The two stay in sync. This is the total across all bottles; every sale deducts from it automatically.</span>
         </div>
         ${textareaField({ id: 'perfume-notes', label: 'Notes', value: p.notes, placeholder: 'Scent profile, restock notes, anything useful…' })}
         ${field({ id: 'perfume-image', label: 'Bottle image URL (optional)', value: p.image, placeholder: 'https://…', hint: 'Leave empty for the illustrated bottle.', span: true })}
@@ -893,18 +986,28 @@ function savePerfume(event, perfumeId) {
   if (!(values.purchasePrice >= 0)) { fieldError('perfume-price', 'Purchase price cannot be negative.'); errors.push('price'); }
   if (values.purchaseDate && !isValidDate(values.purchaseDate)) { fieldError('perfume-date', 'Enter a valid date.'); errors.push('date'); }
   if (values.purchaseDate && dateTimestamp(values.purchaseDate) > dateTimestamp(todayISO())) { fieldError('perfume-date', 'Purchase date cannot be in the future.'); errors.push('date'); }
-  if (values.remainingMl < 0 || values.remainingMl > values.bottleSize) { fieldError('perfume-remaining-ml', `Remaining must be between 0 and ${values.bottleSize} ml.`); errors.push('ml'); }
+  const remainingCap = perfumeId && getPerfume(perfumeId) ? capacityMl(getPerfume(perfumeId)) : values.bottleSize;
+  if (values.remainingMl < 0 || values.remainingMl > remainingCap) { fieldError('perfume-remaining-ml', `Remaining must be between 0 and ${formatMl(remainingCap)}.`); errors.push('ml'); }
   if (values.image && !/^https?:\/\/.+/i.test(values.image)) { fieldError('perfume-image', 'Enter a valid http(s) image URL.'); errors.push('image'); }
   if (errors.length) { showFormError(form, 'Please fix the highlighted fields before saving.'); return; }
   const editing = Boolean(perfumeId && getPerfume(perfumeId));
   if (editing) {
     const perfume = getPerfume(perfumeId);
     const previousRemaining = remainingMl(perfume);
-    Object.assign(perfume, {
-      name: values.name, brand: values.brand, bottleSize: values.bottleSize, purchasePrice: values.purchasePrice,
-      purchaseDate: values.purchaseDate, supplierId: values.supplierId, notes: values.notes, image: values.image,
-      baseRemainingMl: round(values.remainingMl + totalSoldMl(perfumeId)),
-    });
+    Object.assign(perfume, { name: values.name, brand: values.brand, supplierId: values.supplierId, notes: values.notes, image: values.image });
+    // sync the first purchase with corrected bottle details
+    const primary = [...purchasesFor(perfumeId)].sort((a, b) => num(a.createdAt) - num(b.createdAt))[0];
+    if (primary) {
+      primary.bottleSize = values.bottleSize;
+      primary.purchasePrice = values.purchasePrice;
+      if (values.purchaseDate) primary.date = values.purchaseDate;
+      primary.supplierId = values.supplierId;
+    }
+    perfume.bottleSize = values.bottleSize;
+    perfume.purchasePrice = values.purchasePrice;
+    perfume.purchaseDate = values.purchaseDate;
+    // bring the total remaining to the entered value
+    perfume.adjustmentMl = round(num(perfume.adjustmentMl) + (values.remainingMl - previousRemaining));
     const diff = round(values.remainingMl - previousRemaining);
     if (Math.abs(diff) >= 0.05) state.adjustments.push({ id: uid('adj'), perfumeId, date: todayISO(), amount: diff, note: 'Bottle edited' });
     saveData(); closeModal(); toast('Bottle updated.'); render();
@@ -913,12 +1016,14 @@ function savePerfume(event, perfumeId) {
     state.perfumes.push({
       id: newId, name: values.name, brand: values.brand, bottleSize: values.bottleSize,
       purchasePrice: values.purchasePrice, purchaseDate: values.purchaseDate || todayISO(),
-      baseRemainingMl: values.remainingMl, supplierId: values.supplierId, notes: values.notes,
-      image: values.image, createdAt: Date.now(),
+      supplierId: values.supplierId, notes: values.notes, image: values.image,
+      adjustmentMl: 0, createdAt: Date.now(),
     });
-    if (values.remainingMl > 0 && values.remainingMl < values.bottleSize) {
-      state.adjustments.push({ id: uid('adj'), perfumeId: newId, date: todayISO(), amount: round(values.remainingMl - values.bottleSize), note: 'Opening stock reconciled' });
-    }
+    state.purchases.push({
+      id: uid('purchase'), perfumeId: newId, date: values.purchaseDate || todayISO(),
+      supplierId: values.supplierId, bottleSize: values.bottleSize, purchasePrice: values.purchasePrice,
+      quantity: 1, initialRemainingMl: values.remainingMl, notes: 'Initial purchase', createdAt: Date.now(),
+    });
     saveData(); closeModal(); toast('Perfume added to inventory.'); render();
   }
 }
@@ -936,6 +1041,7 @@ function deletePerfume(perfumeId) {
     onConfirm: () => {
       state.perfumes = state.perfumes.filter((item) => item.id !== perfumeId);
       state.adjustments = state.adjustments.filter((item) => item.perfumeId !== perfumeId);
+      state.purchases = state.purchases.filter((p) => p.perfumeId !== perfumeId);
       saveData(); closeModal(); toast('Bottle deleted.');
       if (currentRoute === 'perfumeDetail') setRoute('inventory'); else render();
     },
@@ -950,20 +1056,21 @@ function openStockAdjust(perfumeId) {
   const perfume = getPerfume(perfumeId);
   if (!perfume) return;
   const current = remainingMl(perfume);
-  const pct = num(perfume.bottleSize) > 0 ? round((current / num(perfume.bottleSize)) * 100, 1) : 0;
+  const cap = capacityMl(perfume);
+  const pct = cap > 0 ? round((current / cap) * 100, 1) : 0;
   openModal(`
     <div class="modal-head"><div><p class="eyebrow">Stock adjustment</p><h2>Adjust ${escapeHTML(perfume.name)}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icon('x')}</button></div>
     <form id="stock-adjust-form" novalidate>
-      <div class="adjust-summary"><div><span>Current remaining</span><strong>${formatMl(current)}</strong></div><div><span>Bottle size</span><strong>${formatMl(perfume.bottleSize)}</strong></div><div><span>Current level</span><strong>${percentage(inventoryPercent(perfume), 1)}</strong></div></div>
+      <div class="adjust-summary"><div><span>Current remaining</span><strong>${formatMl(current)}</strong></div><div><span>Total capacity</span><strong>${formatMl(cap)}</strong></div><div><span>Current level</span><strong>${percentage(inventoryPercent(perfume), 1)}</strong></div></div>
       <div class="form-grid">
         <div class="form-field span-2">
           <label>New remaining amount</label>
           <div class="input-sync-row">
-            <div class="form-field"><label for="adjust-ml">Millilitres</label><input id="adjust-ml" type="number" min="0" max="${perfume.bottleSize}" step="0.5" value="${current}" /></div>
+            <div class="form-field"><label for="adjust-ml">Millilitres</label><input id="adjust-ml" type="number" min="0" max="${cap}" step="0.5" value="${current}" /></div>
             <span class="sync-arrow">↔</span>
             <div class="form-field"><label for="adjust-pct">Percentage</label><input id="adjust-pct" type="number" min="0" max="100" step="0.5" value="${pct}" /></div>
           </div>
-          <span class="form-hint">Use this for spills, topping up, or reconciling opening stock.</span>
+          <span class="form-hint">Use this for spills, topping up, or reconciling opening stock. Restocks are recorded under Purchases.</span>
         </div>
         ${textareaField({ id: 'adjust-note', label: 'Reason (optional)', placeholder: 'e.g. spilled 3ml while decanting, topped up, reconciled…' })}
       </div>
@@ -973,10 +1080,9 @@ function openStockAdjust(perfumeId) {
   const mlInput = $('#adjust-ml');
   const pctInput = $('#adjust-pct');
   const sync = (source) => {
-    const size = num(perfume.bottleSize);
-    if (!size) return;
-    if (source === 'ml') pctInput.value = round((num(mlInput.value) / size) * 100, 1);
-    else mlInput.value = round((num(pctInput.value) / 100) * size, 1);
+    if (cap <= 0) return;
+    if (source === 'ml') pctInput.value = round((num(mlInput.value) / cap) * 100, 1);
+    else mlInput.value = round((num(pctInput.value) / 100) * cap, 1);
   };
   mlInput.addEventListener('input', () => sync('ml'));
   pctInput.addEventListener('input', () => sync('pct'));
@@ -990,14 +1096,15 @@ function saveAdjustment(event, perfumeId) {
   const form = event.currentTarget;
   clearFieldErrors(form);
   const newRemaining = num($('#adjust-ml').value);
-  if (newRemaining < 0 || newRemaining > perfume.bottleSize) {
-    fieldError('adjust-ml', `Remaining must be between 0 and ${formatMl(perfume.bottleSize)}.`);
+  const cap = capacityMl(perfume);
+  if (newRemaining < 0 || newRemaining > cap) {
+    fieldError('adjust-ml', `Remaining must be between 0 and ${formatMl(cap)}.`);
     showFormError(form, 'Please fix the highlighted field.');
     return;
   }
   const previous = remainingMl(perfume);
   const diff = round(newRemaining - previous);
-  perfume.baseRemainingMl = round(newRemaining + totalSoldMl(perfumeId));
+  perfume.adjustmentMl = round(num(perfume.adjustmentMl) + diff);
   state.adjustments.push({ id: uid('adj'), perfumeId, date: todayISO(), amount: diff, note: $('#adjust-note').value.trim() || 'Manual adjustment' });
   saveData(); closeModal();
   toast(diff >= 0 ? 'Inventory increased.' : 'Inventory decreased.');
@@ -1455,6 +1562,159 @@ function deleteExpense(expenseId) {
 }
 
 /* ==========================================================================
+   Purchases & restocks
+   ========================================================================== */
+
+function renderPurchases() {
+  const query = (ui.purchaseSearch || '').trim().toLowerCase();
+  const filtered = [...state.purchases].filter((p) => {
+    const perfume = getPerfume(p.perfumeId);
+    const supplier = getSupplier(p.supplierId);
+    return !query || `${perfume?.name || ''} ${perfume?.brand || ''} ${supplier?.name || ''} ${p.notes || ''}`.toLowerCase().includes(query);
+  }).sort((a, b) => dateTimestamp(b.date) - dateTimestamp(a.date) || num(b.createdAt) - num(a.createdAt));
+  const totalSpent = round(state.purchases.reduce((s, p) => s + num(p.purchasePrice) * num(p.quantity), 0));
+  const totalBottles = state.purchases.reduce((s, p) => s + num(p.quantity), 0);
+  const thisMonth = state.purchases.filter((p) => String(p.date).slice(0, 7) === todayISO().slice(0, 7)).reduce((s, p) => s + num(p.purchasePrice) * num(p.quantity), 0);
+  const rows = filtered.map((p) => {
+    const perfume = getPerfume(p.perfumeId);
+    const supplier = getSupplier(p.supplierId);
+    return `<tr class="click-row" data-action="open-purchase-edit" data-purchase-id="${p.id}"><td><span class="date-cell">${formatDate(p.date)}<small>${escapeHTML(p.notes || '')}</small></span></td><td><div class="table-perfume">${bottleVisual(perfume)}<span><strong>${escapeHTML(perfume?.name || 'Deleted perfume')}</strong><small>${escapeHTML(perfume?.brand || '—')}</small></span></div></td><td>${num(p.bottleSize)} ml × ${num(p.quantity)}</td><td>${formatMl(p.initialRemainingMl ?? p.bottleSize)} each</td><td>${currency(p.purchasePrice)}</td><td>${currency(round(num(p.purchasePrice) * num(p.quantity)))}</td><td>${escapeHTML(supplier?.name || '—')}</td><td><button class="row-menu-button" data-action="open-purchase-edit" data-purchase-id="${p.id}" aria-label="View or edit purchase">${icon('more')}</button></td></tr>`;
+  }).join('');
+  return `
+    ${pageHeader({ eyebrow: 'Stock purchases', title: 'Every bottle that came in.', copy: 'Record each purchase or restock. New bottles add to the perfume\'s inventory automatically and refine its true cost per ml.', actions: '<button class="button button-primary" data-action="open-purchase-form">' + icon('plus') + ' Record purchase</button>' })}
+    <section class="expense-summary-strip">
+      <div><span>Total invested in stock</span><strong>${currency(totalSpent)}</strong></div>
+      <div><span>Bottles purchased</span><strong>${totalBottles}</strong></div>
+      <div><span>Purchase records</span><strong>${state.purchases.length}</strong></div>
+      <div><span>This month</span><strong>${currency(thisMonth)}</strong></div>
+    </section>
+    <section class="toolbar"><label class="search-field search-field-wide">${icon('search')}<input type="search" data-input="purchase-search" value="${escapeHTML(ui.purchaseSearch || '')}" placeholder="Search perfume, brand, supplier or notes…" /></label><div class="toolbar-note">${filtered.length} of ${state.purchases.length} purchases</div></section>
+    <section class="panel"><div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Perfume</th><th>Batch</th><th>Remaining at receipt</th><th>Unit cost</th><th>Total</th><th>Supplier</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="8">${emptyState({ iconName: 'box', title: 'No purchases yet', copy: query ? 'No purchases match your search.' : 'Record your first purchase — it becomes the perfume\'s starting stock.', action: 'open-purchase-form', actionLabel: 'Record a purchase' })}</td></tr>`}</tbody>
+    </table></div></section>
+  `;
+}
+
+function openPurchaseForm({ perfumeId = '', purchaseId = '' } = {}) {
+  const purchase = purchaseId ? getPurchase(purchaseId) : null;
+  const perfume = purchase ? getPerfume(purchase.perfumeId) : (perfumeId ? getPerfume(perfumeId) : null);
+  const p = purchase || {};
+  const perfumeOptions = state.perfumes.map((pf) => [pf.id, `${pf.brand} · ${pf.name} — ${formatMl(remainingMl(pf))} left`]);
+  const defaultSize = p.bottleSize || perfume?.bottleSize || 100;
+  const defaultPrice = p.purchasePrice ?? perfume?.purchasePrice ?? '';
+  const defaultSupplier = p.supplierId || perfume?.supplierId || '';
+  const defaultInitial = p.initialRemainingMl ?? defaultSize;
+  const defaultPct = num(defaultSize) > 0 ? round((num(defaultInitial) / num(defaultSize)) * 100, 1) : 100;
+  openModal(`
+    <div class="modal-head"><div><p class="eyebrow">${purchase ? 'Edit purchase' : 'New purchase'}</p><h2>${purchase ? 'Edit purchase' : 'Record a purchase or restock'}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icon('x')}</button></div>
+    <form id="purchase-form" novalidate>
+      <div class="form-grid">
+        ${selectField({ id: 'purchase-perfume', label: 'Perfume *', options: [['', 'Select a perfume'], ...perfumeOptions], value: purchase ? p.perfumeId : perfume?.id || '', span: true })}
+        ${field({ id: 'purchase-date', label: 'Purchase date', type: 'date', value: p.date || todayISO() })}
+        ${field({ id: 'purchase-size', label: 'Bottle size (ml) *', type: 'number', value: p.bottleSize ?? defaultSize, min: 0.5, step: 0.5, required: true })}
+        ${field({ id: 'purchase-quantity', label: 'Number of bottles *', type: 'number', value: p.quantity ?? 1, min: 1, step: 1, required: true, hint: 'One batch can contain several bottles' })}
+        ${field({ id: 'purchase-price', label: 'Price per bottle (Rs) *', type: 'number', value: p.purchasePrice ?? defaultPrice, min: 0, step: 1, required: true, hint: 'Cost of one bottle — total is price × bottles' })}
+        <div class="form-field span-2">
+          <label>Remaining per bottle when received</label>
+          <div class="input-sync-row">
+            <div class="form-field"><label for="purchase-initial-ml">Millilitres</label><input id="purchase-initial-ml" type="number" min="0" step="0.5" value="${defaultInitial}" /></div>
+            <span class="sync-arrow">↔</span>
+            <div class="form-field"><label for="purchase-initial-pct">Percentage</label><input id="purchase-initial-pct" type="number" min="0" max="100" step="0.5" value="${defaultPct}" /></div>
+          </div>
+          <span class="form-hint">Full bottles usually arrive at 100%. This adds directly to the perfume's available stock.</span>
+        </div>
+        ${selectField({ id: 'purchase-supplier', label: 'Supplier', options: [['', 'No supplier'], ...state.suppliers.map((s) => [s.id, s.name])], value: defaultSupplier })}
+        ${textareaField({ id: 'purchase-notes', label: 'Notes', value: p.notes || '', placeholder: 'Deal, batch info, payment terms…' })}
+      </div>
+      <div class="calc-panel" id="purchase-calc"><p class="calc-panel-title">Automatic calculation</p>
+        <div class="calc-row"><span>Total invested</span><strong id="purchase-total">${currency(round(num(p.purchasePrice ?? defaultPrice) * num(p.quantity ?? 1)))}</strong></div>
+        <div class="calc-row"><span>New capacity for this perfume</span><strong id="purchase-capacity"></strong></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="button button-quiet" data-action="close-modal">Cancel</button>
+        ${purchase ? '<button type="button" class="button button-danger" data-action="delete-purchase" data-purchase-id="' + purchase.id + '">' + icon('trash') + ' Delete</button>' : ''}
+        <button type="submit" class="button button-primary">${icon('check')} ${purchase ? 'Save changes' : 'Record purchase'}</button>
+      </div>
+    </form>
+  `, 'modal-wide');
+  const sizeInput = $('#purchase-size');
+  const mlInput = $('#purchase-initial-ml');
+  const pctInput = $('#purchase-initial-pct');
+  const sync = (source) => {
+    const size = num(sizeInput.value);
+    if (size <= 0) return;
+    if (source === 'ml') pctInput.value = round((num(mlInput.value) / size) * 100, 1);
+    else mlInput.value = round((num(pctInput.value) / 100) * size, 1);
+  };
+  mlInput.addEventListener('input', () => sync('ml'));
+  pctInput.addEventListener('input', () => sync('pct'));
+  const updateCalc = () => {
+    const qty = Math.max(1, num($('#purchase-quantity').value) || 1);
+    const price = num($('#purchase-price').value);
+    const target = getPerfume($('#purchase-perfume').value);
+    $('#purchase-total').textContent = currency(round(price * qty));
+    const added = round(num($('#purchase-size').value) * qty - (purchase ? purchaseCapacityMl(purchase) : 0));
+    $('#purchase-capacity').textContent = target ? formatMl(round(capacityMl(target) + added)) : '—';
+  };
+  ['purchase-quantity', 'purchase-price', 'purchase-size', 'purchase-perfume'].forEach((id) => $(`#${id}`).addEventListener('input', updateCalc));
+  updateCalc();
+  $('#purchase-form').addEventListener('submit', (event) => savePurchase(event, purchase));
+}
+
+function savePurchase(event, editing) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  clearFieldErrors(form);
+  const perfumeId = $('#purchase-perfume').value;
+  const values = {
+    perfumeId,
+    date: $('#purchase-date').value,
+    bottleSize: num($('#purchase-size').value),
+    quantity: num($('#purchase-quantity').value),
+    purchasePrice: num($('#purchase-price').value),
+    initialRemainingMl: num($('#purchase-initial-ml').value),
+    supplierId: $('#purchase-supplier').value,
+    notes: $('#purchase-notes').value.trim(),
+  };
+  const errors = [];
+  if (!perfumeId || !getPerfume(perfumeId)) { fieldError('purchase-perfume', 'Select a perfume.'); errors.push('perfume'); }
+  if (!(values.bottleSize > 0)) { fieldError('purchase-size', 'Bottle size must be greater than zero.'); errors.push('size'); }
+  if (!(values.quantity >= 1)) { fieldError('purchase-quantity', 'Quantity must be at least 1.'); errors.push('qty'); }
+  if (!(values.purchasePrice >= 0)) { fieldError('purchase-price', 'Price cannot be negative.'); errors.push('price'); }
+  if (values.initialRemainingMl < 0 || values.initialRemainingMl > values.bottleSize) { fieldError('purchase-initial-ml', `Remaining per bottle must be between 0 and ${values.bottleSize} ml.`); errors.push('initial'); }
+  if (!values.date || !isValidDate(values.date)) { fieldError('purchase-date', 'Enter a valid date.'); errors.push('date'); }
+  if (values.date && dateTimestamp(values.date) > dateTimestamp(todayISO())) { fieldError('purchase-date', 'Date cannot be in the future.'); errors.push('date'); }
+  if (errors.length) { showFormError(form, 'Please fix the highlighted fields.'); return; }
+  if (editing) {
+    const purchase = getPurchase(editing.id);
+    if (!purchase) return;
+    Object.assign(purchase, values);
+    saveData(); closeModal(); toast('Purchase updated — inventory recalculated.');
+  } else {
+    state.purchases.push({ id: uid('purchase'), ...values, createdAt: Date.now() });
+    saveData(); closeModal(); toast('Purchase recorded — inventory updated.');
+  }
+  render();
+}
+
+function deletePurchase(purchaseId) {
+  const purchase = getPurchase(purchaseId);
+  if (!purchase) return;
+  const perfume = getPerfume(purchase.perfumeId);
+  confirmAction({
+    title: 'Delete this purchase?',
+    message: `${num(purchase.quantity)} bottle${num(purchase.quantity) > 1 ? 's' : ''} (${formatMl(purchaseInitialMl(purchase))} of stock) will be removed from ${escapeHTML(perfume?.name || 'this perfume')}. Sales already recorded stay in the ledger. This cannot be undone.`,
+    confirmLabel: 'Delete purchase',
+    onConfirm: () => {
+      state.purchases = state.purchases.filter((p) => p.id !== purchaseId);
+      saveData(); closeModal(); toast('Purchase deleted — inventory reduced.');
+      render();
+    },
+  });
+}
+
+/* ==========================================================================
    Settings
    ========================================================================== */
 
@@ -1490,6 +1750,7 @@ function renderSettings() {
             <button class="button button-secondary" data-action="export-inventory-csv">${icon('download')} Inventory CSV</button>
             <button class="button button-secondary" data-action="export-expenses-csv">${icon('download')} Expenses CSV</button>
             <button class="button button-secondary" data-action="export-suppliers-csv">${icon('download')} Suppliers CSV</button>
+            <button class="button button-secondary" data-action="export-purchases-csv">${icon('download')} Purchases CSV</button>
           </div>
           <p class="threshold-hint">CSV exports are for spreadsheets. The JSON backup includes everything — records, inventory history and settings.</p>
         </div>
@@ -1559,13 +1820,24 @@ function exportSalesCSV() {
 }
 
 function exportInventoryCSV() {
-  const header = ['Name', 'Brand', 'Bottle size (ml)', 'Purchase price', 'Purchase date', 'Remaining (ml)', 'Remaining %', 'Cost per ml', 'Supplier', 'Notes'];
+  const header = ['Name', 'Brand', 'Bottle size (ml)', 'Total capacity (ml)', 'Bottles', 'Stock invested', 'Purchase date', 'Remaining (ml)', 'Remaining %', 'Cost per ml', 'Supplier', 'Notes'];
   const rows = state.perfumes.map((p) => {
     const supplier = getSupplier(p.supplierId);
-    return [p.name, p.brand, p.bottleSize, p.purchasePrice, p.purchaseDate, remainingMl(p), inventoryPercent(p), round(costPerMl(p), 2), supplier?.name || '', p.notes].map(csvEscape).join(',');
+    return [p.name, p.brand, p.bottleSize, capacityMl(p), purchaseCount(p), totalStockSpent(p.id), p.purchaseDate, remainingMl(p), inventoryPercent(p), round(costPerMl(p), 2), supplier?.name || '', p.notes].map(csvEscape).join(',');
   });
   downloadFile(`atilier-inventory-${todayISO()}.csv`, [header.join(','), ...rows].join('\n'), 'text/csv');
   toast('Inventory exported as CSV.');
+}
+
+function exportPurchasesCSV() {
+  const header = ['Date', 'Perfume', 'Brand', 'Bottle size (ml)', 'Quantity', 'Remaining at receipt (ml)', 'Price per bottle', 'Total', 'Supplier', 'Notes'];
+  const rows = [...state.purchases].sort((a, b) => dateTimestamp(a.date) - dateTimestamp(b.date)).map((p) => {
+    const perfume = getPerfume(p.perfumeId);
+    const supplier = getSupplier(p.supplierId);
+    return [p.date, perfume?.name || 'Deleted perfume', perfume?.brand || '', p.bottleSize, p.quantity, p.initialRemainingMl, p.purchasePrice, round(num(p.purchasePrice) * num(p.quantity)), supplier?.name || '', p.notes].map(csvEscape).join(',');
+  });
+  downloadFile(`atilier-purchases-${todayISO()}.csv`, [header.join(','), ...rows].join('\n'), 'text/csv');
+  toast('Purchases exported as CSV.');
 }
 
 function exportExpensesCSV() {
@@ -1667,7 +1939,8 @@ function renderSearchResults(query) {
   const supplierResults = state.suppliers.filter((s) => `${s.name} ${s.platform} ${s.categories}`.toLowerCase().includes(q)).map((s) => ({ type: 'Supplier', title: s.name, sub: s.platform || 'Supplier', em: formatShortDate(s.lastOrderDate), run: () => openSupplierDetail(s.id), icon: 'users' }));
   const saleResults = state.sales.filter((s) => `${getPerfume(s.perfumeId)?.name || ''} ${s.customerRef || ''} ${s.paymentStatus}`.toLowerCase().includes(q)).map((s) => ({ type: 'Sale', title: `${getPerfume(s.perfumeId)?.name || 'Sale'} · ${formatDate(s.date)}`, sub: s.customerRef || 'No reference', em: currency(s.revenue), run: () => openSaleDetail(s.id), icon: 'receipt' }));
   const expenseResults = state.expenses.filter((e) => `${e.name} ${e.category} ${e.notes || ''}`.toLowerCase().includes(q)).map((e) => ({ type: 'Expense', title: e.name, sub: `${e.category} · ${formatDate(e.date)}`, em: currency(e.amount), run: () => { closeModal(); setRoute('expenses'); }, icon: 'wallet' }));
-  searchResults = [...perfumeResults, ...supplierResults, ...saleResults, ...expenseResults].slice(0, 24);
+  const purchaseResults = state.purchases.filter((p) => `${getPerfume(p.perfumeId)?.name || ''} ${p.notes || ''}`.toLowerCase().includes(q)).map((p) => ({ type: 'Purchase', title: `Restock · ${getPerfume(p.perfumeId)?.name || 'perfume'}`, sub: `${num(p.bottleSize)}ml × ${num(p.quantity)} · ${formatDate(p.date)}`, em: currency(round(num(p.purchasePrice) * num(p.quantity))), run: () => { closeModal(); setRoute('purchases'); }, icon: 'box' })).slice(0, 6);
+  searchResults = [...perfumeResults, ...supplierResults, ...saleResults, ...expenseResults, ...purchaseResults].slice(0, 24);
   searchIndex = searchResults.length ? 0 : -1;
   if (!searchResults.length) { results.innerHTML = `<div class="search-empty">No results for “${escapeHTML(query)}”.</div>`; return; }
   const groups = {};
@@ -1709,6 +1982,7 @@ function bindGlobalEvents() {
     const saleId = actionEl.dataset.saleId;
     const supplierId = actionEl.dataset.supplierId;
     const expenseId = actionEl.dataset.expenseId;
+    const purchaseId = actionEl.dataset.purchaseId;
     switch (action) {
       case 'close-modal': closeModal(); break;
       case 'open-perfume': openPerfume(perfumeId); break;
@@ -1716,6 +1990,9 @@ function bindGlobalEvents() {
       case 'open-perfume-edit': openPerfumeForm(perfumeId); break;
       case 'delete-perfume': deletePerfume(perfumeId); break;
       case 'open-stock-adjust': openStockAdjust(perfumeId); break;
+      case 'open-purchase-form': openPurchaseForm({ perfumeId }); break;
+      case 'open-purchase-edit': openPurchaseForm({ purchaseId }); break;
+      case 'delete-purchase': deletePurchase(purchaseId); break;
       case 'open-sale-form': openSaleForm({ perfumeId }); break;
       case 'open-sale-detail': openSaleDetail(saleId); break;
       case 'open-sale-edit': openSaleForm({ saleId }); break;
@@ -1739,6 +2016,7 @@ function bindGlobalEvents() {
       case 'export-inventory-csv': exportInventoryCSV(); break;
       case 'export-expenses-csv': exportExpensesCSV(); break;
       case 'export-suppliers-csv': exportSuppliersCSV(); break;
+      case 'export-purchases-csv': exportPurchasesCSV(); break;
       case 'export-all': exportAllData(); break;
       case 'import-data': importData(); break;
       case 'reset-demo': resetDemo(); break;
@@ -1756,11 +2034,11 @@ function bindGlobalEvents() {
     if (!input.matches || !input.matches('[data-input]')) return;
     const key = uiKey(input.dataset.input);
     ui[key] = input.value;
-    const isTextSearch = ['inventory-search', 'supplier-search', 'expense-search', 'sales-search'].includes(input.dataset.input);
+    const isTextSearch = ['inventory-search', 'supplier-search', 'expense-search', 'sales-search', 'purchase-search'].includes(input.dataset.input);
     const cursor = input.selectionStart;
     window.clearTimeout(window.__searchDebounce);
     window.__searchDebounce = window.setTimeout(() => {
-      if (isTextSearch && ['inventory', 'suppliers', 'expenses', 'sales'].includes(currentRoute)) {
+      if (isTextSearch && ['inventory', 'suppliers', 'expenses', 'sales', 'purchases'].includes(currentRoute)) {
         render();
         const el = document.querySelector(`[data-input="${input.dataset.input}"]`);
         if (el) { el.focus(); el.setSelectionRange(cursor, cursor); }

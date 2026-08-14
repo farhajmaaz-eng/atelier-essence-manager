@@ -42,6 +42,11 @@ const state = () => w.eval('state');
   check('perfume performance stats', $$('.performance-stat-grid > div').length === 6);
   check('back link returns to inventory', (() => { click($('[data-action="back-inventory"]')); return $('.inventory-grid') !== null; })());
 
+  nav('purchases');
+  check('purchases page renders', document.body.textContent.includes('Total invested in stock') && $('.table-wrap') !== null);
+  check('purchases table lists 7 batches', $$('.table-wrap tbody tr').length === 7, $$('.table-wrap tbody tr').length);
+  check('purchases summary strip', $$('.expense-summary-strip > div').length === 4);
+
   nav('sales');
   check('sales page renders', $('.sales-ledger-panel') !== null);
   check('sales table paginated at 10', $$('.sales-table tbody tr').length === 10);
@@ -141,7 +146,7 @@ const state = () => w.eval('state');
   console.log('Demo reset from sidebar chip');
   click($('#reset-demo-mini'));
   click($('#confirm-action'));
-  check('reset restores seed', state().perfumes.length === 6 && state().sales.length === 16);
+  check('reset restores seed', state().perfumes.length === 6 && state().sales.length === 16 && state().purchases.length === 7);
 
   console.log('\n' + (failures ? `FAILED: ${failures} checks failed` : `All ${passed} checks passed`));
   process.exit(failures ? 1 : 0);

@@ -23,6 +23,11 @@ browser's `localStorage`, so it survives refreshes and restarts.
 - **Inventory** — add perfume bottles with remaining **ml ↔ %** that stay in
   sync, cost-per-ml auto-calculated, visual bottle-level indicators, healthy /
   running-low / almost-empty thresholds (configurable in Settings).
+- **Purchases & restocks** — a dedicated ledger for every bottle you buy.
+  Record multi-bottle batches (size, quantity, price, supplier, remaining at
+  receipt); each purchase adds to the perfume's inventory automatically and
+  refines its true **weighted-average cost per ml**. Perfume profiles show a
+  full batch history.
 - **Sales** — record decants with fully automatic calculation
   (revenue = price × qty, perfume cost from ml used, total cost, profit, margin),
   live calculation preview, insufficient-stock guard, automatic inventory
@@ -81,8 +86,9 @@ Pakistani Rupees (Rs) throughout, formatted with thousands separators
 
 ## Going to a real backend later
 
-All state lives in one plain object (`perfumes`, `sales`, `suppliers`,
-`expenses`, `adjustments`, `settings`) persisted via `localStorage` under
+All state lives in one plain object (`perfumes`, `purchases`, `sales`,
+`suppliers`, `expenses`, `adjustments`, `settings`) persisted via
+`localStorage` under
 `atilier-essence-manager.v1`. Every mutation goes through `saveData()`, and all
 dashboard figures derive from the records — nothing is hard-coded — so swapping
 localStorage for an API is a matter of replacing `loadData` / `saveData`.

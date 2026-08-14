@@ -48,6 +48,7 @@ const storage = () => JSON.parse(window.localStorage.getItem('atilier-essence-ma
   check('seed has 16 sales', state().sales.length === 16, `got ${state().sales.length}`);
   check('seed has 3 suppliers', state().suppliers.length === 3);
   check('seed has 5 expenses', state().expenses.length === 5, `got ${state().expenses.length}`);
+  check('seed has 7 purchase batches', state().purchases.length === 7, `got ${state().purchases.length}`);
   check('8 dashboard metric cards', $$('.metric-card').length === 8, `got ${$$('.metric-card').length}`);
   check('demo banner visible', $('.demo-banner') !== null);
   check('recent sales table shows 5 rows', $$('.sales-preview-panel tbody tr').length === 5);
@@ -93,6 +94,7 @@ const storage = () => JSON.parse(window.localStorage.getItem('atilier-essence-ma
   const noir = state().perfumes.find((p) => p.name === 'Test Noir');
   check('perfume saved with remaining 73ml', w.remainingMl(noir) === 73, w.remainingMl(noir));
   check('cost per ml = 25', Math.abs(w.costPerMl(noir) - 25) < 0.001);
+  check('adding a perfume records its first purchase', state().purchases.length === 8, state().purchases.length);
 
   console.log('Validation: bad perfume rejected');
   w.openPerfumeForm();
@@ -159,6 +161,35 @@ const storage = () => JSON.parse(window.localStorage.getItem('atilier-essence-ma
   submit($('#stock-adjust-form'));
   check('stock adjusted to 30ml', w.remainingMl(khamrah) === adjustTo, w.remainingMl(khamrah));
   check('adjustment logged', state().adjustments.some((a) => a.perfumeId === khamrah.id));
+
+  console.log('Purchases / restocks (multi-bottle batches)');
+  const noirBefore = w.remainingMl(noir);
+  const purchasesBefore = state().purchases.length;
+  w.openPurchaseForm({ perfumeId: noir.id });
+  const buyForm = $('#purchase-form');
+  check('purchase form opens', buyForm !== null);
+  setInput($('#purchase-size'), 100);
+  setInput($('#purchase-quantity'), 2);
+  setInput($('#purchase-price'), 2600);
+  setInput($('#purchase-initial-ml'), 100);
+  check('ml → % syncs in purchase form', $('#purchase-initial-pct').value === '100', $('#purchase-initial-pct').value);
+  submit(buyForm);
+  check('purchase recorded', state().purchases.length === purchasesBefore + 1);
+  check('inventory increased by 2×100ml', w.remainingMl(noir) === noirBefore + 200, w.remainingMl(noir));
+  check('capacity now 300ml', w.capacityMl(noir) === 300, w.capacityMl(noir));
+  check('weighted cost per ml = 7700/300', Math.abs(w.costPerMl(noir) - 7700 / 300) < 0.01, w.costPerMl(noir));
+  const buyRecord = state().purchases[state().purchases.length - 1];
+  w.openPurchaseForm({ purchaseId: buyRecord.id });
+  check('edit purchase form opens', $('#purchase-form') !== null);
+  setInput($('#purchase-quantity'), 3);
+  submit($('#purchase-form'));
+  check('edited purchase recalculates inventory', w.remainingMl(noir) === noirBefore + 300, w.remainingMl(noir));
+  w.openPurchaseForm({ purchaseId: buyRecord.id });
+  click($('[data-action="delete-purchase"]'));
+  click($('#confirm-action'));
+  check('purchase deleted', !state().purchases.some((p) => p.id === buyRecord.id));
+  check('inventory restored after delete', w.remainingMl(noir) === noirBefore, w.remainingMl(noir));
+  check('purchase persisted to localStorage', storage().purchases.length === state().purchases.length);
 
   console.log('Suppliers');
   const supplierCount = state().suppliers.length;
@@ -242,7 +273,7 @@ const storage = () => JSON.parse(window.localStorage.getItem('atilier-essence-ma
   w.setRoute('settings');
   click($('[data-action="clear-all-data"]'));
   click($('#confirm-action'));
-  check('all data cleared', state().perfumes.length === 0 && state().sales.length === 0 && state().suppliers.length === 0 && state().expenses.length === 0);
+  check('all data cleared', state().perfumes.length === 0 && state().sales.length === 0 && state().suppliers.length === 0 && state().expenses.length === 0 && state().purchases.length === 0);
 
   console.log('\n' + (failures ? `FAILED: ${failures} checks failed` : `All ${passed} checks passed`));
   process.exit(failures ? 1 : 0);
